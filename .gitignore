@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# TDC download cache (re-creatable)
+data/_tdc_cache/
