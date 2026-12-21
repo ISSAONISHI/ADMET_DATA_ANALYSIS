@@ -11,7 +11,7 @@ val は手法の選択にのみ使い、学習には使わない。test を評�
 データ分割と前処理は 03 と共通（admet_common）。
 
 回帰手法（onikit/BasicFuncion.py の expand_calc_methods で展開）:
-    1290 件未満 : lr + svr + dt + gpr_light + gmr から GP_11 を除いた 24 手法
+    1290 件未満 : lr + svr + dt + gpr_light + gmr の 24 手法
                   OLS, PLS, RR, LASSO, EN, LSVR, NLSVR, DT, RF, XGB, LGBM, GBDT, ET,
                   GP_0, GP_1, GP_2, GP_5, GP_6, GP_7, GP_8, GP_9, GP_10, GMR, VBGMR
     1290 件以上 : OLS, PLS, RR, NLSVR, LGBM, DT の 6 手法

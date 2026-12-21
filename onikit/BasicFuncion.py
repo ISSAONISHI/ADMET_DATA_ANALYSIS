@@ -134,7 +134,7 @@ def HyperParameterDictMaker(
         param_dict["DT"]["max_depth"] = list(range(1, dt_max_depth+2, 2))
 
     # 全モデル共通のシード（Research6: 分割・各モデルの乱数を同じシードで変える）。
-    # train_model・RegressionHyperparameterOptimizer がここから読む（inner CV の分割、木系・DKL・HGP などの乱数）。
+    # train_model・RegressionHyperparameterOptimizer がここから読む（inner CV の分割、木系などの乱数）。
     param_dict["_seed"] = int(randomseed)
 
     return param_dict
@@ -212,22 +212,12 @@ def expand_calc_methods(calculate_method_list, task='regression'):
     # ==================== 使用するモデルグループの定義 ====================
     if task == 'regression':
 
-        GP_ALL   = [f"GP_{i}"  for i in range(11)]      # 0~11
-        HGP_ALL  = [f"HGP_{i}" for i in range(11)]      # 0~11
-        DKL_ALL  = [f"DKL_{i}" for i in range(12)]      # 0~11
-        DKL2_ALL  = [f"DKL2_{i}" for i in range(12)]      # 0~11
-        HDKL_ALL  = [f"HDKL_{i}" for i in range(12)]      # 0~11
-        HDKL2_ALL = [f"HDKL2_{i}" for i in range(12)]     # 0~11
+        GP_ALL   = [f"GP_{i}"  for i in range(11)]      # GP_0~GP_10
 
         method_dict = {
             "all": [
                 "OLS","PLS","RR","LASSO","EN",
                 *GP_ALL,
-                *HGP_ALL,
-                *DKL_ALL,
-                *DKL2_ALL,
-                *HDKL_ALL,
-                *HDKL2_ALL,
                 "LSVR","NLSVR","GMR","VBGMR",
                 "DT","RF","XGB","LGBM","GBDT","ET"
             ],
@@ -238,30 +228,9 @@ def expand_calc_methods(calculate_method_list, task='regression'):
 
             # GPR
             "gpr": GP_ALL,
-            "gpr_light": [f"GP_{i}" for i in range(12) if i not in [3, 4]],
+            "gpr_light": [f"GP_{i}" for i in range(11) if i not in [3, 4]],
             "gpr_odd":  [m for m in GP_ALL if int(m.split("_")[1]) % 2 == 1],
             "gpr_even": [m for m in GP_ALL if int(m.split("_")[1]) % 2 == 0],
-
-            # HGPR
-            "hgpr": HGP_ALL,
-            "hgpr_odd":  [m for m in HGP_ALL if int(m.split("_")[1]) % 2 == 1],
-            "hgpr_even": [m for m in HGP_ALL if int(m.split("_")[1]) % 2 == 0],
-
-            # DKL
-            "dkl": DKL_ALL,
-            "dkl_odd":  [m for m in DKL_ALL if int(m.split("_")[1]) % 2 == 1],
-            "dkl_even": [m for m in DKL_ALL if int(m.split("_")[1]) % 2 == 0],
-            "dkl2": DKL2_ALL,
-            "dkl2_odd":  [m for m in DKL2_ALL if int(m.split("_")[1]) % 2 == 1],
-            "dkl2_even": [m for m in DKL2_ALL if int(m.split("_")[1]) % 2 == 0],
-
-            # HDKL
-            "hdkl": HDKL_ALL,
-            "hdkl_odd":  [m for m in HDKL_ALL if int(m.split("_")[1]) % 2 == 1],
-            "hdkl_even": [m for m in HDKL_ALL if int(m.split("_")[1]) % 2 == 0],
-            "hdkl2": HDKL2_ALL,
-            "hdkl2_odd":  [m for m in HDKL2_ALL if int(m.split("_")[1]) % 2 == 1],
-            "hdkl2_even": [m for m in HDKL2_ALL if int(m.split("_")[1]) % 2 == 0],
 
             # その他
             "svr": ["LSVR","NLSVR"],
@@ -276,12 +245,7 @@ def expand_calc_methods(calculate_method_list, task='regression'):
 
             "low_speed_method": [
                 "EN",
-                *[f"GP_{i}" for i in [3, 4, 11]],
-                *HGP_ALL,
-                *DKL_ALL,
-                *DKL2_ALL,
-                *HDKL_ALL,
-                *HDKL2_ALL,
+                *[f"GP_{i}" for i in [3, 4]],
                 "LSVR","GMR","VBGMR","RF"
             ]
         }

@@ -6,13 +6,12 @@ Created on Fri Mar 14 13:32:56 2025
 """
 
 # 環境・スレッド制御
-import os, torch, re, time, warnings, uuid
+import os, re, time, warnings, uuid
 N = 1
 os.environ["OMP_NUM_THREADS"] = str(N)
 os.environ["MKL_NUM_THREADS"] = str(N)
 os.environ["OPENBLAS_NUM_THREADS"] = str(N)
 os.environ["NUMEXPR_NUM_THREADS"] = str(N)
-torch.set_num_threads(N)
 
 # サードパーティライブラリ
 import numpy as np
@@ -39,10 +38,6 @@ except ImportError:
     FileLock = None
 
 # onikit（自作モジュール）
-from onikit.HGPR import HeteroscedasticGaussianProcessRegression
-from onikit.DKL import train_dkl, predict_dkl                      # DKL / DKL2 は arch で切替
-from onikit.HDKL import HeteroscedasticDeepKernelGaussianProcessRegression   # HDKL / HDKL2 は arch で切替
-from onikit.SpectralMixtureKernel import (train_gpytorch_sm_matern, predict_gpytorch)
 from onikit.parameter_selection import (RegressionHyperparameterOptimizer, ClassificationHyperparameterOptimizer)
 
 # dcekit（GMR/VBGMRはdcekitのクラスを直接使用し、model.cv_bo()でベイズ最適化する）
@@ -169,8 +164,8 @@ def run_dcv_fold_loop(
     global_writing_tmp = y_predict_all_path + ".writing"
 
     # 全手法のスキーマ定義
-    GP_ALL, HGP_ALL, DKL_ALL, DKL2_ALL, HDKL_ALL, HDKL2_ALL = [[f"{t}_{i}" for i in range(12)] for t in ["GP", "HGP", "DKL", "DKL2", "HDKL", "HDKL2"]]
-    ALL_METHODS = ["OLS","PLS","RR","LASSO","EN", *GP_ALL, *HGP_ALL, *DKL_ALL, *DKL2_ALL, *HDKL_ALL, *HDKL2_ALL,
+    GP_ALL = [f"GP_{i}" for i in range(11)]
+    ALL_METHODS = ["OLS","PLS","RR","LASSO","EN", *GP_ALL,
                    "LSVR","NLSVR","GMR","VBGMR", "DT","RF","XGB","LGBM","GBDT","ET"]
 
     # --- 2. 計算状況のログ（失敗の記録） ---
@@ -526,58 +521,11 @@ def boruta(
     return x_selected
 
 
-# =========================================================================
-# DKL・DKL2モデルをsklearn互換にするラッパークラス
-# RegressionModelTrainerクラスの定義より前に配置すること
-# =========================================================================
-
-def _parse_dkl_name(model_name):
-    """"DKL_7" -> ("DKL", "GP_7"), "DKL2_9" -> ("DKL2", "GP_9"),
-    "HDKL2_3" -> ("HDKL2", 3) のように (arch, カーネル) に分解する。"""
-    arch, idx = model_name.rsplit("_", 1)
-    return arch, int(idx)
-
-
-class SklearnCompatibleDKLWrapper:
-    """
-    DKL / DKL2 を sklearn 形式（fit / predict）で使うためのラッパー。
-    arch="DKL" or "DKL2"。予測は onikit.DKL.predict_dkl を通す。
-    """
-    def __init__(self, kernel_name, arch="DKL", **train_kwargs):
-        self.kernel_name = kernel_name
-        self.arch = arch
-        self.train_kwargs = train_kwargs
-        self.model = None
-        self.likelihood = None
-
-    def fit(self, X, y):
-        self.model, self.likelihood = train_dkl(
-            np.asarray(X, dtype=float), np.asarray(y, dtype=float),
-            kernel_name=self.kernel_name, arch=self.arch, **self.train_kwargs)
-        return self
-
-    def predict(self, X, return_std=False):
-        if self.model is None or self.likelihood is None:
-            raise ValueError("Model must be fitted before prediction")
-        mu, var = predict_dkl(self.model, self.likelihood, np.asarray(X, dtype=float))
-        return (mu, np.sqrt(var)) if return_std else mu
-
-
-class SklearnCompatibleDKL2Wrapper(SklearnCompatibleDKLWrapper):
-    """旧名との互換用（arch="DKL2" の SklearnCompatibleDKLWrapper）。"""
-    def __init__(self, kernel_name, **train_kwargs):
-        super().__init__(kernel_name, arch="DKL2", **train_kwargs)
-
-
 class RegressionModelTrainer:
     def __init__(self):
         self.models = {}
         self.failed_methods = []
         self.method_class = self.set_model_classes()
-
-        # HGP用のスケーリングパラメータを保持
-        self.hgp_x_mean = None
-        self.hgp_x_std = None
 
     def set_model_classes(self):
         return {
@@ -646,89 +594,9 @@ class RegressionModelTrainer:
             optimizer = RegressionHyperparameterOptimizer(param_dict)
     
             # =========================================================
-            # HGP
-            # =========================================================
-            if model_name.startswith("HGP_"):
-                X_in = x_train.astype(float).values
-                y_in = y_train.astype(float).values
-    
-                if np.isnan(X_in).any() or np.isinf(X_in).any():
-                    raise ValueError("NaN or inf values detected in HGP input X")
-    
-                model = HeteroscedasticGaussianProcessRegression(
-                    input_dim=X_in.shape[1],
-                    kernel=int(re.search(r"\d+", model_name).group()),
-                    random_state=seed,
-                )
-    
-                model.fit(X_in, y_in)
-    
-                self.models[model_name] = model
-                print(f"\n{model_name} end")
-                return model
-            
-            # =========================================================
-            # DKL / DKL2（onikit.DKL、arch で特徴抽出器の形を切替）
-            # =========================================================
-            elif model_name.startswith(("DKL_", "DKL2_")):
-                arch, k = _parse_dkl_name(model_name)
-
-                model, likelihood = train_dkl(
-                    x_scaled.to_numpy(),
-                    y_scaled.to_numpy(),
-                    kernel_name=f"GP_{k}",
-                    arch=arch,
-                    random_state=seed,
-                )
-
-                self.models[model_name] = (model, likelihood)
-                print(f"\n{model_name} end ({model.history})")
-                return (model, likelihood)
-
-            # =========================================================
-            # HDKL / HDKL2（onikit.HDKL、arch で特徴抽出器の形を切替）
-            # =========================================================
-            elif model_name.startswith(("HDKL_", "HDKL2_")):
-                X_in = x_train.astype(float).values
-                y_in = y_train.astype(float).values
-
-                if np.isnan(X_in).any() or np.isinf(X_in).any():
-                    raise ValueError(f"NaN or inf values detected in {model_name} input X")
-
-                arch, k = _parse_dkl_name(model_name)
-                model = HeteroscedasticDeepKernelGaussianProcessRegression(
-                    input_dim=X_in.shape[1],
-                    kernel=k,
-                    arch=arch,
-                    random_state=seed,
-                )
-
-                model.fit(X_in, y_in)
-
-                self.models[model_name] = model
-                print(f"\n{model_name} end (heteroscedastic={model.heteroscedastic_})")
-                return model
-
-            # =========================================================
-            # GP_11 (GPyTorch: SM + Matern) ← 最優先
-            # =========================================================
-            elif model_name == "GP_11":
-                torch.manual_seed(seed)
-                model, likelihood = train_gpytorch_sm_matern(
-                    x_scaled.to_numpy(),
-                    y_scaled.to_numpy(),
-                    num_mixtures=2,
-                    training_iter=300
-                )
-    
-                self.models[model_name] = (model, likelihood)
-                print(f"\n{model_name} end")
-                return (model, likelihood)
-    
-            # =========================================================
             # sklearn GPR
             # =========================================================
-            elif model_name.startswith("GP_"):
+            if model_name.startswith("GP_"):
                 model = GaussianProcessRegressor(
                     kernel=GPR_kernel[model_name],
                     copy_X_train=False,
@@ -886,32 +754,9 @@ class RegressionResultOutputter:
             model = model_dict[method]
 
             # =====================================================
-            # GP_11 (GPyTorch) ← 最優先
-            # =====================================================
-            if method == "GP_11":
-                model_gp, likelihood = model
-
-                mu, var = predict_gpytorch(
-                    model_gp,
-                    likelihood,
-                    x_scaled.to_numpy()
-                )
-
-                sigma = np.sqrt(var)
-
-                # 元スケールに戻す
-                mu = mu * train_y_std + train_y_mean
-                sigma = sigma * train_y_std
-
-                y_pred_all[method] = mu
-                if out_std:
-                    y_pred_std[method] = sigma
-                continue
-
-            # =====================================================
             # sklearn GPR
             # =====================================================
-            elif method.startswith("GP_"):
+            if method.startswith("GP_"):
                 try:
                     mu, sigma = model.predict(x_scaled, return_std=True)
                 except Exception:
@@ -926,41 +771,6 @@ class RegressionResultOutputter:
                     y_pred_std[method] = sigma
                 continue
             
-            # =========================================================
-            # DKL / DKL2（学習時と同じスケーリング済み x を渡し、y を元に戻す）
-            # =========================================================
-            elif method.startswith(("DKL_", "DKL2_")):
-                model_gp, likelihood = model
-
-                mu, var = predict_dkl(
-                    model_gp,
-                    likelihood,
-                    x_scaled.to_numpy()
-                )
-
-                sigma = np.sqrt(var)
-
-                mu = mu * train_y_std + train_y_mean
-                sigma = sigma * train_y_std
-
-                y_pred_all[method] = mu
-                if out_std:
-                    y_pred_std[method] = sigma
-                continue
-
-            # =====================================================
-            # HGP / HDKL / HDKL2（生の x を渡し、元の y スケールで返る）
-            # =====================================================
-            elif method.startswith(("HGP_", "HDKL_", "HDKL2_")):
-                X_raw = x_test.values.astype(float)
-
-                mu, sigma = model.predict(X_raw, return_std=True)
-
-                y_pred_all[method] = mu
-                if out_std:
-                    y_pred_std[method] = sigma
-                continue
-
             # =====================================================
             # Tree
             # =====================================================

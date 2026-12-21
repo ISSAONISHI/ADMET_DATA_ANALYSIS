@@ -34,7 +34,7 @@ val は手法の選択にのみ使い、学習には使わない（test 評価�
 
 回帰手法
 --------
-1290 件未満 : lr + svr + dt + gpr_light + gmr（GP_11 を除く 24 手法）
+1290 件未満 : lr + svr + dt + gpr_light + gmr（24 手法）
 1290 件以上 : OLS, PLS, RR, NLSVR, LGBM, DT の 6 手法
               （GPR は O(n^3)、GMR の cv_bo・RF・XGB・GBDT・ET も重いため除外）
 """
@@ -94,7 +94,6 @@ GRUBBS_CONFIDENCE_PERCENTAGE = 99.99
 # --- 回帰手法 ---
 LARGE_DATA_THRESHOLD = 1290
 METHOD_FRAGMENTS_SMALL = ["lr", "svr", "dt", "gpr_light", "gmr"]
-EXCLUDED_METHODS = ["GP_11"]
 METHODS_LARGE = ["OLS", "PLS", "RR", "NLSVR", "LGBM", "DT"]
 
 INNER_FOLD = 5
@@ -104,8 +103,7 @@ def methods_for(n_samples):
     """データ件数に応じた回帰手法のリストを返す。"""
     if n_samples >= LARGE_DATA_THRESHOLD:
         return list(METHODS_LARGE)
-    methods = expand_calc_methods(METHOD_FRAGMENTS_SMALL)
-    return [m for m in methods if m not in EXCLUDED_METHODS]
+    return list(expand_calc_methods(METHOD_FRAGMENTS_SMALL))
 
 
 def safe_name(name):

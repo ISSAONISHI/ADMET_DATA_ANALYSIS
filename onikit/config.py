@@ -32,13 +32,13 @@ INNER_FOLD = 5
 
 # ==============================================================================
 # 回帰手法
-#   BASELINE_FRAG_COND : 実験条件のみ（37 手法。DKL 系なし）
-#   BASELINE_FRAG_DESC : 記述子そのまま（37 手法 + DKL 系）
-#   YVAE_MODELS        : YVAE×GA で遺伝子として選ぶ回帰モデル（GP_0〜10 と HGP_0〜10）
+#   BASELINE_FRAG_COND : 実験条件のみ
+#   BASELINE_FRAG_DESC : 記述子そのまま
+#   YVAE_MODELS        : YVAE×GA で遺伝子として選ぶ回帰モデル（GP_0〜10）
 # ==============================================================================
-BASELINE_FRAG_COND = ["lr", "gpr", "hgpr", "svr", "gmr", "dt"]
-BASELINE_FRAG_DESC = BASELINE_FRAG_COND + ["dkl"]
-YVAE_MODELS = [f"GP_{k}" for k in range(11)] + [f"HGP_{k}" for k in range(11)]
+BASELINE_FRAG_COND = ["lr", "gpr", "svr", "gmr", "dt"]
+BASELINE_FRAG_DESC = list(BASELINE_FRAG_COND)
+YVAE_MODELS = [f"GP_{k}" for k in range(11)]
 
 
 def baseline_methods(kind):
