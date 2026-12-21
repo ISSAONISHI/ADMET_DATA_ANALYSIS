@@ -227,3 +227,6 @@ dataset/_tdc_cache/
 
 # Descriptor tables (re-creatable by 02_calculate_moleculer_descriptors.py; several GB)
 dataset/descriptor/
+
+# yy plots (regenerable; thousands of PNGs for a full run)
+result/**/yyplot/

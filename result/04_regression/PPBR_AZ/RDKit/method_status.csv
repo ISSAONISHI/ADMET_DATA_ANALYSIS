@@ -1,0 +1,7 @@
+method,status,message,seconds
+OLS,done,,0.36
+PLS,done,,2.4
+RR,done,,2.18
+NLSVR,done,,18.89
+LGBM,done,,1.71
+DT,done,,0.11

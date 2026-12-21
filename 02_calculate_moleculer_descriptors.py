@@ -299,6 +299,22 @@ def to_dataframe(records, index, y):
     n_dropped = n_before - df.shape[1]
     if n_dropped:
         print(f"  [info] 計算に失敗した記述子を削除: {n_dropped} / {n_before} 列")
+
+    # Mordred の MOMI-X/Y/Z（慣性主モーメント）は complex で返る。pandas の
+    # select_dtypes(include=["number"]) は complex も数値とみなすため素通りし、
+    # CSV には "(3930.5+0j)" という文字列で書かれて読み戻せなくなる。
+    # 虚部が 0 とみなせるものは実部に直し、そうでないものは削除する。
+    complex_cols = list(df.select_dtypes(include=["complexfloating"]).columns)
+    for col in complex_cols:
+        vals = df[col].to_numpy()
+        if np.allclose(vals.imag, 0.0, atol=1e-8, equal_nan=True):
+            df[col] = vals.real
+        else:
+            df = df.drop(columns=[col])
+            print(f"  [info] 虚部が残る複素記述子を削除: {col}")
+    if complex_cols:
+        print(f"  [info] 複素数で返った記述子を実部に変換: {len(complex_cols)} 列 "
+              f"({', '.join(complex_cols[:5])}{' ...' if len(complex_cols) > 5 else ''})")
     df.columns = [str(c) for c in df.columns]
     out = pd.concat([y, df], axis=1)
     out.index.name = "index"

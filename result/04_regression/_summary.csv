@@ -1,0 +1,3 @@
+﻿dataset,descriptor,n_samples,n_train,n_val,n_test,n_features_input,n_features_used,n_methods_tried,n_methods_ok,best_method,val_r2,val_RMSE,val_MAE,test_r2,test_RMSE,test_MAE,train_r2,total_seconds
+Caco2_Wang,RDKit,910,637,136,137,217,149,11,11,LASSO,0.702,0.357,0.291,0.737,0.416,0.339,0.756,337.4
+PPBR_AZ,RDKit,1614,1130,242,242,217,161,6,6,NLSVR,0.5,12.051,8.504,0.472,11.725,8.139,0.8,25.7
