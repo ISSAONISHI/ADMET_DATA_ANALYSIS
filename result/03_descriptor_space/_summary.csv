@@ -1,0 +1,4 @@
+﻿dataset,descriptor,n_samples,n_train,n_val,n_test,n_features_input,n_features_used,pc1_contribution,pc1_pc10_cumulative,tsne_perplexity,distance_spearman_rho,distance_n_samples,distance_n_pairs
+Caco2_Wang,RDKit,910,637,136,137,217,149,0.16947508850678733,0.6046806996557911,30.0,0.19016844473515118,910.0,413595.0
+Caco2_Wang,ECFP4,910,637,136,137,2048,1905,0.023774008381117092,0.13458928289726688,,,,
+Caco2_Wang,combined,910,637,136,137,9811,4721,0.025193520428644124,0.1541343676746138,,,,

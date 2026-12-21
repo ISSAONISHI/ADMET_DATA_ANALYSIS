@@ -1,0 +1,2 @@
+n_features_input,after_dropna_train,dropped_nan_in_val_or_test,after_dropna_all,after_var0,after_low_variability,after_correlation,n_binary_features,n_dropped_by_grubbs,n_features_output
+217,217,0,217,203,185,168,12,7,161

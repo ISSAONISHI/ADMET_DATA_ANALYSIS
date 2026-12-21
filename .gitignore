@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# TDC download cache (re-creatable by 01_download_tdc_dataset.py)
+dataset/_tdc_cache/
+
+# Descriptor tables (re-creatable by 02_calculate_moleculer_descriptors.py; several GB)
+dataset/descriptor/
+
+# yy plots (regenerable; thousands of PNGs for a full run)
+result/**/yyplot/

@@ -1,0 +1,12 @@
+method,status,message,seconds
+OLS,done,,0.14
+PLS,done,,1.63
+RR,done,,2.56
+LASSO,done,,1.33
+EN,done,,8.25
+LSVR,done,,222.76
+NLSVR,done,,6.72
+DT,done,,0.07
+LGBM,done,,0.97
+GP_1,done,,1.0
+GMR,done,,92.01

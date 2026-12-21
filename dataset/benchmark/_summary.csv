@@ -1,0 +1,9 @@
+dataset,property_ja,unit,n_train_val,n_test,n_total,y_min,y_max
+Caco2_Wang,Caco-2細胞透過性,cm/s,728,182,910,-7.7600002,-3.51
+Lipophilicity_AstraZeneca,logD (pH 7.4),log-ratio,3360,840,4200,-1.5,4.5
+PPBR_AZ,血漿タンパク結合率,%,2231,559,2790,10.09,99.95
+VDss_Lombardo,定常状態分布容積,L/kg,904,226,1130,0.01,700.0
+Half_Life_Obach,終末相半減期,hr,532,135,667,0.065,1200.0
+Clearance_Hepatocyte_AZ,肝細胞クリアランス,uL/min/10^6 cells,970,243,1213,3.0,150.0
+Clearance_Microsome_AZ,ミクロソームクリアランス,mL/min/g,881,221,1102,3.0,150.0
+LD50_Zhu,急性毒性 LD50,log(1/(mol/kg)),5907,1478,7385,-0.34299999999999997,7.1
